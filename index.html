@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gorebox Nextbot Packager</title>
+    <!-- 1. Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Load JSZip library (for creating .zip files) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        /* Custom styles for file input */
+        input[type="file"]::file-selector-button {
+            @apply bg-indigo-600 text-white font-semibold rounded-lg py-2 px-4 cursor-pointer transition-colors hover:bg-indigo-700;
+        }
+        input[type="file"] {
+            @apply text-sm text-gray-400;
+        }
+    </style>
+    <script>
+        // Set up Tailwind's dark mode
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+            darkMode: 'class' // or 'media'
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-gray-200 font-sans flex items-center justify-center min-h-screen p-4">
+    <div class="w-full max-w-md">
+        <div class="bg-gray-800 shadow-2xl rounded-2xl p-6 md:p-8">
+            <header class="text-center mb-6">
+                <h1 class="text-3xl font-bold text-white mb-2">Gorebox Nextbot Packager</h1>
+                <p class="text-gray-400">Get your assets ready for the in-game creator.</p>
+            </header>
+            
+            <div class="space-y-6">
+                <!-- Step 1: Image Upload -->
+                <div>
+                    <label class="text-sm font-semibold text-gray-300 mb-2 block" for="imageInput">
+                        Step 1: Upload Face Image (.png)
+                    </label>
+                    <input type="file" id="imageInput" accept="image/png" class="w-full border border-gray-700 bg-gray-900 rounded-lg p-2">
+                    <img id="imagePreview" class="mt-4 rounded-lg hidden w-32 h-32 object-cover mx-auto shadow-lg" alt="Image Preview">
+                </div>
+
+                <!-- Step 2: Sound Upload -->
+                <div>
+                    <label class="text-sm font-semibold text-gray-300 mb-2 block" for="soundInput">
+                        Step 2: Upload Chase Sound (.ogg, .mp3)
+                    </label>
+                    <input type="file" id="soundInput" accept="audio/ogg, audio/mpeg" class="w-full border border-gray-700 bg-gray-900 rounded-lg p-2">
+                    <audio id="audioPreview" controls class="mt-4 w-full hidden"></audio>
+                </div>
+
+                <!-- Step 3: Create Button -->
+                <div class="pt-2">
+                    <button id="createBtn" class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition-all duration-300 hover:bg-indigo-700 active:scale-95 flex items-center justify-center gap-2">
+                        <!-- SVG Download Icon -->
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Create Nextbot .zip Package
+                    </button>
+                    <!-- Loading Spinner -->
+                    <div id="loading" class="text-center py-3 text-gray-400 hidden">
+                        <svg class="animate-spin h-5 w-5 text-indigo-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="mt-2 block">Packaging files...</span>
+                    </div>
+                </div>
+
+                <!-- Error Message Box -->
+                <div id="errorBox" class="hidden bg-red-800 border border-red-700 text-red-100 px-4 py-3 rounded-lg" role="alert">
+                    <strong class="font-bold">Oops!</strong>
+                    <span id="errorMessage" class="block sm:inline"></span>
+                </div>
+
+                <!-- Instructions Panel -->
+                <div id="instructions" class="hidden pt-4 border-t border-gray-700">
+                    <h2 class="text-xl font-semibold text-green-400 mb-3">Success! Your .zip is downloading.</h2>
+                    <h3 class="font-semibold text-white mb-2">How to use it in Gorebox:</h3>
+                    <ol class="list-decimal list-inside space-y-2 text-gray-300">
+                        <li>Open your <code class="bg-gray-700 px-1 py-0.5 rounded-md">Downloads</code> folder and find <code class="bg-gray-700 px-1 py-0.5 rounded-md">GoreboxNextbot.zip</code>.</li>
+                        <li><strong>Unzip/Extract</strong> this file. You will see <code class="bg-gray-700 px-1 py-0.5 rounded-md">face.png</code> and <code class="bg-gray-700 px-1 py-0.5 rounded-md">sound.mp3</code> (or <code class="bg-gray-700 px-1 py-0.5 rounded-md">.ogg</code>) inside.</li>
+                        <li>Open Gorebox and go to the <strong>Nextbot Creator</strong> (in the "Mod Maker" section).</li>
+                        <li>Tap the "Face Texture" slot and upload your <code class="bg-gray-700 px-1 py-0.5 rounded-md">face.png</code>.</li>
+                        <li>Tap the "Sound Effect" slot and upload your <code class="bg-gray-700 px-1 py-0.5 rounded-md">sound.mp3</code> (or <code class="bg-gray-700 px-1 py-0.5 rounded-md">.ogg</code>).</li>
+                        <li>Give your Nextbot a name and save it.</li>
+                        <li>You're done! You can now spawn it from the Nextbot menu.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+        <footer class="text-center text-gray-600 text-xs mt-4">
+            This tool is not affiliated with Gorebox or F2 Games.
+        </footer>
+    </div>
+
+    <script>
+        // Get all the DOM elements
+        const imageInput = document.getElementById('imageInput');
+        const soundInput = document.getElementById('soundInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const audioPreview = document.getElementById('audioPreview');
+        const createBtn = document.getElementById('createBtn');
+        const loading = document.getElementById('loading');
+        const errorBox = document.getElementById('errorBox');
+        const errorMessage = document.getElementById('errorMessage');
+        const instructions = document.getElementById('instructions');
+
+        // Show image preview on upload
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                imagePreview.src = URL.createObjectURL(file);
+                imagePreview.classList.remove('hidden');
+                hideError();
+            }
+        });
+
+        // Show audio preview on upload
+        soundInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                audioPreview.src = URL.createObjectURL(file);
+                audioPreview.classList.remove('hidden');
+                hideError();
+            }
+        });
+
+        // Main function: Handle the "Create" button click
+        createBtn.addEventListener('click', async () => {
+            hideError();
+            instructions.classList.add('hidden');
+
+            const imageFile = imageInput.files[0];
+            const soundFile = soundInput.files[0];
+
+            // --- Validation ---
+            if (!imageFile) {
+                showError("Please upload a PNG image for the face.");
+                return;
+            }
+            if (!soundFile) {
+                showError("Please upload a sound file (.ogg or .mp3).");
+                return;
+            }
+
+            // --- Show Loading State ---
+            createBtn.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            try {
+                // --- Create Zip File ---
+                const zip = new JSZip();
+                
+                // Add image
+                zip.file("face.png", imageFile);
+
+                // Add sound with its original extension
+                const soundExtension = soundFile.name.split('.').pop();
+                zip.file(`sound.${soundExtension}`, soundFile);
+
+                // Generate the .zip file as a blob
+                const zipBlob = await zip.generateAsync({ type: "blob" });
+
+                // --- Trigger Download ---
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(zipBlob);
+                link.download = "GoreboxNextbot.zip";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href); // Clean up
+                
+                // --- Show Success ---
+                instructions.classList.remove('hidden');
+
+            } catch (err) {
+                console.error("Error creating zip file:", err);
+                showError("An error occurred while creating the .zip file.");
+            } finally {
+                // --- Reset UI ---
+                createBtn.classList.remove('hidden');
+                loading.classList.add('hidden');
+            }
+        });
+
+        // --- Helper Functions ---
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorBox.classList.remove('hidden');
+        }
+
+        function hideError() {
+            errorBox.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
